@@ -1,0 +1,6 @@
+inherits: default.yaml
+analysis:
+  window:
+    basis: recording
+    start: null
+    end: null

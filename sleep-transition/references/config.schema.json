@@ -1,0 +1,506 @@
+{
+  "$defs": {
+    "AnalysisConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "window": {
+          "$ref": "#/$defs/WindowConfig"
+        },
+        "bin_seconds": {
+          "default": 3600,
+          "exclusiveMinimum": 0,
+          "title": "Bin Seconds",
+          "type": "number"
+        },
+        "bin_basis": {
+          "default": "zt",
+          "enum": [
+            "zt",
+            "recording"
+          ],
+          "title": "Bin Basis",
+          "type": "string"
+        },
+        "genuine_seconds": {
+          "default": 30,
+          "exclusiveMinimum": 0,
+          "title": "Genuine Seconds",
+          "type": "number"
+        },
+        "genuine_operator": {
+          "default": ">=",
+          "enum": [
+            ">=",
+            ">"
+          ],
+          "title": "Genuine Operator",
+          "type": "string"
+        },
+        "report_transitions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Report Transitions",
+          "type": "array"
+        },
+        "include_light_dark": {
+          "default": true,
+          "title": "Include Light Dark",
+          "type": "boolean"
+        },
+        "max_edge_loss_epochs": {
+          "default": 1,
+          "minimum": 0,
+          "title": "Max Edge Loss Epochs",
+          "type": "number"
+        },
+        "min_bin_coverage": {
+          "default": 0.99,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Min Bin Coverage",
+          "type": "number"
+        }
+      },
+      "title": "AnalysisConfig",
+      "type": "object"
+    },
+    "ComparisonConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "reference_condition": {
+          "default": "sham",
+          "title": "Reference Condition",
+          "type": "string"
+        },
+        "paired": {
+          "default": true,
+          "title": "Paired",
+          "type": "boolean"
+        },
+        "min_mice": {
+          "default": 5,
+          "minimum": 3,
+          "title": "Min Mice",
+          "type": "integer"
+        },
+        "cox_min_events": {
+          "default": 10,
+          "minimum": 2,
+          "title": "Cox Min Events",
+          "type": "integer"
+        },
+        "multiple_testing": {
+          "default": "benjamini_hochberg",
+          "enum": [
+            "benjamini_hochberg",
+            "holm",
+            "none"
+          ],
+          "title": "Multiple Testing",
+          "type": "string"
+        }
+      },
+      "title": "ComparisonConfig",
+      "type": "object"
+    },
+    "EventsConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Path"
+        },
+        "pre_seconds": {
+          "default": 120,
+          "minimum": 0,
+          "title": "Pre Seconds",
+          "type": "number"
+        },
+        "post_seconds": {
+          "default": 300,
+          "exclusiveMinimum": 0,
+          "title": "Post Seconds",
+          "type": "number"
+        },
+        "bin_seconds": {
+          "default": 10,
+          "exclusiveMinimum": 0,
+          "title": "Bin Seconds",
+          "type": "number"
+        }
+      },
+      "title": "EventsConfig",
+      "type": "object"
+    },
+    "InputConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "directory": {
+          "default": "./scores",
+          "title": "Directory",
+          "type": "string"
+        },
+        "recursive": {
+          "default": true,
+          "title": "Recursive",
+          "type": "boolean"
+        },
+        "glob": {
+          "default": "*_scores.tsv",
+          "title": "Glob",
+          "type": "string"
+        },
+        "filename_pattern": {
+          "default": "^(?P<mouse_id>[^_]+)_(?P<condition>.+)_scores\\.tsv$",
+          "title": "Filename Pattern",
+          "type": "string"
+        },
+        "manifest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Manifest"
+        },
+        "mouse_id_aliases": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Mouse Id Aliases",
+          "type": "object"
+        },
+        "score_column": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score Column"
+        },
+        "condition_case": {
+          "default": "lower",
+          "enum": [
+            "lower",
+            "preserve"
+          ],
+          "title": "Condition Case",
+          "type": "string"
+        },
+        "unknown_code_policy": {
+          "default": "error",
+          "enum": [
+            "error",
+            "unknown"
+          ],
+          "title": "Unknown Code Policy",
+          "type": "string"
+        },
+        "code_map": {
+          "additionalProperties": {
+            "enum": [
+              "W",
+              "NR",
+              "R",
+              "UNKNOWN"
+            ],
+            "type": "string"
+          },
+          "title": "Code Map",
+          "type": "object"
+        }
+      },
+      "title": "InputConfig",
+      "type": "object"
+    },
+    "OutputConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "directory": {
+          "default": "./results",
+          "title": "Directory",
+          "type": "string"
+        },
+        "formats": {
+          "items": {
+            "enum": [
+              "png",
+              "pdf",
+              "svg"
+            ],
+            "type": "string"
+          },
+          "title": "Formats",
+          "type": "array"
+        },
+        "dpi": {
+          "default": 300,
+          "maximum": 1200,
+          "minimum": 72,
+          "title": "Dpi",
+          "type": "integer"
+        },
+        "font_family": {
+          "default": "Arial",
+          "title": "Font Family",
+          "type": "string"
+        },
+        "font_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Font Path"
+        },
+        "group_error": {
+          "const": "sem",
+          "default": "sem",
+          "title": "Group Error",
+          "type": "string"
+        },
+        "write_parquet": {
+          "default": true,
+          "title": "Write Parquet",
+          "type": "boolean"
+        },
+        "figures": {
+          "default": true,
+          "title": "Figures",
+          "type": "boolean"
+        },
+        "report": {
+          "default": true,
+          "title": "Report",
+          "type": "boolean"
+        },
+        "bout_duration_bin_edges_seconds": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Bout Duration Bin Edges Seconds",
+          "type": "array"
+        }
+      },
+      "title": "OutputConfig",
+      "type": "object"
+    },
+    "SurvivalConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "age_bin_seconds": {
+          "default": 30,
+          "exclusiveMinimum": 0,
+          "title": "Age Bin Seconds",
+          "type": "number"
+        },
+        "bootstrap_samples": {
+          "default": 200,
+          "minimum": 0,
+          "title": "Bootstrap Samples",
+          "type": "integer"
+        },
+        "seed": {
+          "default": 20261209,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "minimum_mice_for_ci": {
+          "default": 3,
+          "minimum": 2,
+          "title": "Minimum Mice For Ci",
+          "type": "integer"
+        },
+        "time_resolved": {
+          "default": true,
+          "title": "Time Resolved",
+          "type": "boolean"
+        }
+      },
+      "title": "SurvivalConfig",
+      "type": "object"
+    },
+    "TimeConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "timezone": {
+          "default": "Asia/Seoul",
+          "title": "Timezone",
+          "type": "string"
+        },
+        "expected_epoch_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 10,
+          "title": "Expected Epoch Seconds"
+        },
+        "epoch_tolerance_seconds": {
+          "default": 0.1,
+          "minimum": 0,
+          "title": "Epoch Tolerance Seconds",
+          "type": "number"
+        },
+        "allow_mixed_epochs": {
+          "default": false,
+          "title": "Allow Mixed Epochs",
+          "type": "boolean"
+        },
+        "lights_on": {
+          "default": "07:00",
+          "title": "Lights On",
+          "type": "string"
+        },
+        "lights_off": {
+          "default": "19:00",
+          "title": "Lights Off",
+          "type": "string"
+        },
+        "epoch_label": {
+          "default": "start",
+          "enum": [
+            "start",
+            "end"
+          ],
+          "title": "Epoch Label",
+          "type": "string"
+        },
+        "final_epoch_policy": {
+          "default": "clip_to_header_end",
+          "enum": [
+            "clip_to_header_end",
+            "full_last_epoch"
+          ],
+          "title": "Final Epoch Policy",
+          "type": "string"
+        }
+      },
+      "title": "TimeConfig",
+      "type": "object"
+    },
+    "WindowConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "default": "zt",
+          "enum": [
+            "zt",
+            "recording",
+            "clock"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 0,
+          "title": "Start"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 3,
+          "title": "End"
+        }
+      },
+      "title": "WindowConfig",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "input": {
+      "$ref": "#/$defs/InputConfig"
+    },
+    "time": {
+      "$ref": "#/$defs/TimeConfig"
+    },
+    "analysis": {
+      "$ref": "#/$defs/AnalysisConfig"
+    },
+    "survival": {
+      "$ref": "#/$defs/SurvivalConfig"
+    },
+    "comparison": {
+      "$ref": "#/$defs/ComparisonConfig"
+    },
+    "output": {
+      "$ref": "#/$defs/OutputConfig"
+    },
+    "events": {
+      "$ref": "#/$defs/EventsConfig"
+    }
+  },
+  "title": "PipelineConfig",
+  "type": "object"
+}

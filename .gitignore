@@ -1,0 +1,5 @@
+# Local inputs/settings/results from the sleep-transition quick-start commands.
+/experiment.yaml
+/scores/
+/results/
+/.venv/

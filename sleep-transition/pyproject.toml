@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sleep-transition-pipeline"
+version = "1.0.0"
+description = "Configurable Sirenia sleep-state transitions, bouts, survival and Prism exports"
+readme = "README_KO.md"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.24", "pandas>=2.1,<3", "scipy>=1.11", "PyYAML>=6",
+  "pydantic>=2.6,<3", "matplotlib>=3.8", "openpyxl>=3.1", "tzdata>=2024.1",
+  "lifelines>=0.30,<0.31", "statsmodels>=0.14,<0.16",
+]
+
+[project.optional-dependencies]
+parquet = ["pyarrow>=14"]
+dev = ["pytest>=8", "build>=1"]
+
+[project.scripts]
+sleep-transition = "sleep_transition.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["sleep_transition*"]
+
+[tool.setuptools.package-data]
+sleep_transition = ["resources/*.md", "resources/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

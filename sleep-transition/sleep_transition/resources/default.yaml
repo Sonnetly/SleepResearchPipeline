@@ -1,0 +1,89 @@
+schema_version: '1.0'
+input:
+  directory: ./scores
+  recursive: true
+  glob: '*_scores.tsv'
+  filename_pattern: ^(?P<mouse_id>[^_]+)_(?P<condition>.+)_scores\.tsv$
+  manifest: null
+  mouse_id_aliases: {}
+  score_column: null
+  condition_case: lower
+  unknown_code_policy: error
+  code_map:
+    1: W
+    129: W
+    2: NR
+    130: NR
+    3: R
+    131: R
+    255: UNKNOWN
+time:
+  timezone: Asia/Seoul
+  expected_epoch_seconds: 10.0
+  epoch_tolerance_seconds: 0.1
+  allow_mixed_epochs: false
+  lights_on: 07:00
+  lights_off: '19:00'
+  epoch_label: start
+  final_epoch_policy: clip_to_header_end
+analysis:
+  window:
+    basis: zt
+    start: 0.0
+    end: 3.0
+  bin_seconds: 3600.0
+  bin_basis: zt
+  genuine_seconds: 30.0
+  genuine_operator: '>='
+  report_transitions:
+  - W_to_S
+  - S_to_W
+  - W_to_NR
+  - NR_to_W
+  - NR_to_R
+  - R_to_W
+  - R_to_NR
+  include_light_dark: true
+  max_edge_loss_epochs: 1.0
+  min_bin_coverage: 0.99
+survival:
+  enabled: true
+  age_bin_seconds: 30.0
+  bootstrap_samples: 200
+  seed: 20261209
+  minimum_mice_for_ci: 3
+  time_resolved: true
+comparison:
+  enabled: true
+  reference_condition: sham
+  paired: true
+  min_mice: 5
+  cox_min_events: 10
+  multiple_testing: benjamini_hochberg
+output:
+  directory: ./results
+  formats:
+  - png
+  - pdf
+  - svg
+  dpi: 300
+  font_family: Arial
+  font_path: null
+  group_error: sem
+  write_parquet: true
+  figures: true
+  report: true
+  bout_duration_bin_edges_seconds:
+  - 0.0
+  - 20.0
+  - 60.0
+  - 300.0
+  - 600.0
+  - 1200.0
+  - 1800.0
+  - null
+events:
+  path: null
+  pre_seconds: 120.0
+  post_seconds: 300.0
+  bin_seconds: 10.0

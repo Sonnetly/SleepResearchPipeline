@@ -1,0 +1,13 @@
+# Versions used for this release validation; install the package itself separately.
+numpy==2.3.5
+pandas==2.2.3
+scipy==1.17.0
+PyYAML==6.0.3
+pydantic==2.13.4
+matplotlib==3.10.8
+openpyxl==3.1.5
+tzdata==2026.6
+lifelines==0.30.3
+statsmodels==0.15.0
+pyarrow==26.0.1
+pytest==9.2.0

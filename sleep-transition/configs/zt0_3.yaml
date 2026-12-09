@@ -1,0 +1,6 @@
+inherits: default.yaml
+analysis:
+  window:
+    basis: zt
+    start: 0
+    end: 3

@@ -1,0 +1,3 @@
+path,mouse_id,condition,session_id,exclude
+../scores/M01_baseline_scores.tsv,M01,baseline,day1,false
+../scores/M01_laser_scores.tsv,M01,laser,day2,false

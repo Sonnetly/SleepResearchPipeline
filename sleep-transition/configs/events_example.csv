@@ -1,0 +1,3 @@
+mouse_id,condition,session_id,event_id,onset_seconds,duration_seconds
+M01,laser,day2,E001,600,30
+M01,laser,day2,E002,1200,30

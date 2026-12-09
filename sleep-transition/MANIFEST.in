@@ -1,0 +1,13 @@
+include SKILL.md
+include README_KO.md
+include README.md
+include requirements-tested.txt
+include VALIDATION.md
+recursive-include configs *.yaml *.tsv *.csv
+recursive-include scripts *.py
+recursive-include references *.md *.json
+recursive-include sleep_transition/resources *.md *.yaml
+recursive-include tests *.py
+exclude IMPLEMENTATION_CONTRACT.md
+global-exclude *.pyc
+global-exclude __pycache__
