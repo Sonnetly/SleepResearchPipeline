@@ -303,7 +303,9 @@ def analyze_events(bundle: AnalysisBundle, cfg: dict) -> dict[str, pd.DataFrame]
             "status": pd.DataFrame(status_rows, columns=STATUS_COLUMNS)}
 
 
-def _prism_tables(tables: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
+def _write_event_workbook(path: Path, tables: dict[str, pd.DataFrame]) -> None:
+    from .export import _write_prism_workbook
+
     readme = pd.DataFrame([
         ("Method", "Fixed lag d; source at onset+t-d and target at onset+t. State intervals are [start,end). Self-transitions included."),
         ("Input", "Explicit events only; a filename containing stim is insufficient. Full recording is used, independently of main target window."),
@@ -312,17 +314,18 @@ def _prism_tables(tables: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
         ("Missing", "Blank=zero valid source pairs or unavailable data; zero=observed valid pairs with zero transitions. Missing/UNKNOWN intervals are never bridged."),
         ("Overlap", "Overlapping event windows reuse observations, are flagged, and remain descriptive. Group SEM describes mouse variability, not trial independence."),
         ("QC", "All trials are retained. Recording QC group_eligible controls inclusion in mouse/group summaries."),
-        ("Prism import", "XY sheets: first column is X seconds; remaining condition|mouse columns are Y replicate values. Use mouse values, not trials, as replicates."),
+        ("Prism import", "XY tables: first column is X seconds; remaining condition|mouse columns are Y replicate values. Use mouse values, not trials, as replicates."),
     ], columns=["item", "definition"])
-    result = {"README": readme, "mouse_probabilities": tables["probabilities"],
-              "group_mean_SEM": tables["group_summary"], "status": tables["status"]}
+    plots = {}
+    supporting = {"README": readme, "mouse_probabilities": tables["probabilities"],
+                  "group_mean_SEM": tables["group_summary"], "status": tables["status"]}
     probabilities = tables["probabilities"]
     if not probabilities.empty:
         for transition, subset in probabilities.groupby("transition", sort=False):
             wide = subset.pivot(index="relative_time_s", columns=["condition", "mouse_id"], values="probability")
             wide.columns = [f"{condition}|{mouse}" for condition, mouse in wide.columns]
-            result[f"XY_{transition}"] = wide.reset_index().sort_values("relative_time_s")
-    return result
+            plots[f"XY_{transition}"] = wide.reset_index().sort_values("relative_time_s")
+    _write_prism_workbook(path, plots, supporting)
 
 
 def _event_figures(tables: dict[str, pd.DataFrame], cfg: dict, output_dir: Path) -> list[dict]:
@@ -406,13 +409,8 @@ def write_event_outputs(tables: dict[str, pd.DataFrame], cfg: dict,
         path = data_dir / f"events_{key}.tsv"
         tables[key].to_csv(path, sep="\t", index=False, na_rep="")
         artifacts[f"events_{key}"] = path
-    from .export import _write_workbook
     workbook = output_dir / "prism" / "event_aligned.xlsx"
-    _write_workbook(workbook, _prism_tables(tables), {
-        "mouse_probabilities": "Trial-pooled probability within each mouse/condition; independent-mouse replicate values.",
-        "group_mean_SEM": "Equal-weight mouse mean and SEM. Descriptive; overlapping trials flagged.",
-        "status": "Event matching, missing-pair and overlap status.",
-    })
+    _write_event_workbook(workbook, tables)
     artifacts["events_prism"] = workbook
     figures = _event_figures(tables, cfg, output_dir) if cfg.get("output", {}).get("figures", True) else []
     return artifacts, figures

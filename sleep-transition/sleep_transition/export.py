@@ -94,6 +94,50 @@ def _write_workbook(path: Path, tables: dict[str, pd.DataFrame], descriptions: d
         pd.DataFrame(index_rows).to_excel(writer, sheet_name="Sheet_index", index=False)
 
 
+def _write_prism_workbook(path: Path, plots: dict[str, pd.DataFrame],
+                          supporting: dict[str, pd.DataFrame]) -> None:
+    """Stack named, copyable tables on one worksheet, graphing tables first."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    max_rows, max_columns = 1_048_576, 16_384
+    chunk_size = max_rows - 2
+    row = column = used_columns = 0
+    with pd.ExcelWriter(path, engine="openpyxl") as writer:
+        sheet = writer.book.create_sheet("Prism")
+        for label, raw in (plots | supporting).items():
+            frame = _excel_safe(raw)
+            # Reserve a title and a header. Continue oversized tables in the
+            # next free columns of the same sheet, repeating both labels.
+            for offset in range(0, max(1, len(frame)), chunk_size):
+                piece = frame.iloc[offset:offset + chunk_size]
+                if row + 2 + len(piece) > max_rows:
+                    row, column = 0, used_columns + 1
+                used_columns = max(used_columns, column + max(1, len(piece.columns)))
+                if used_columns > max_columns:
+                    raise ValueError(f"{path.name}: tables exceed Excel's single-sheet capacity")
+                title = sheet.cell(row + 1, column + 1, label)
+                title.font = Font(name="Arial", bold=True, color="344C65")
+                piece.to_excel(writer, sheet_name="Prism", index=False, na_rep="",
+                               startrow=row + 1, startcol=column)
+                for index, header in enumerate(piece.columns, column + 1):
+                    if isinstance(header, str):
+                        sheet.cell(row + 2, index).data_type = "s"
+                    dimension = sheet.column_dimensions[get_column_letter(index)]
+                    dimension.width = max(dimension.width, min(48, len(str(header)) + 3))
+                row += len(piece) + 3
+
+
+def _redundant_phase_labels(windows: pd.DataFrame) -> set[str]:
+    """Only collapse phases that cover the whole target in every recording."""
+    if windows.empty:
+        return set()
+    bounds = ["bin_start_s", "bin_end_s"]
+    indexed = windows.set_index("recording_id").sort_index()
+    whole = indexed.loc[indexed.window_kind.eq("whole"), bounds]
+    phases = indexed.loc[indexed.window_kind.isin(["light", "dark"])]
+    return {label for label, group in phases.groupby("bin_label")
+            if group[bounds].equals(whole)}
+
+
 def _readme(config: dict, topic: str) -> pd.DataFrame:
     threshold = config.get("analysis", {}).get("genuine_seconds", 30)
     operator = config.get("analysis", {}).get("genuine_operator", ">=")
@@ -105,10 +149,10 @@ def _readme(config: dict, topic: str) -> pd.DataFrame:
         ("Recording frequency", "Transitions per valid recording/window hour; the recording-time denominator is the same in all three modes."),
         ("Epoch probability", "Eligible source-next pair denominator includes self-transitions; epoch duration is in Input_QC. Both-qualified target-short/unknown categories may leave a row sum below one."),
         ("Missing versus zero", "Blank=not observed/not estimable/unknown eligibility. Numeric zero=observed zero. Do not replace blanks by zero."),
-        ("QC", "Graphing tables include complete and accepted_with_edge_loss recordings. Bin tables additionally apply min_bin_coverage. All recording values remain in data TSVs and session sheets."),
+        ("QC", "Graphing tables include complete and accepted_with_edge_loss recordings. Bin tables additionally apply min_bin_coverage. All recording values remain in data TSVs."),
         ("Both-qualified uncertainty", "An unknown target qualification makes the primary count/rate missing. Identification lower/upper bounds are not confidence intervals."),
         ("Survival", "Pooled-bout estimates are descriptive. Where available, uncertainty resamples mice. Conditional/delayed-entry survival and competing-risk CIF are supplied as XY curves."),
-        ("Survival XY coordinates", "XY sheets repeat event-time X values to preserve vertical steps when connected by straight lines. Long curve tables contain original distinct evaluation times. Curves are not extrapolated beyond a condition's follow-up."),
+        ("Survival XY coordinates", "XY tables repeat event-time X values to preserve vertical steps when connected by straight lines. Long curve tables contain original distinct evaluation times. Curves are not extrapolated beyond a condition's follow-up."),
         ("Prism survival import", "Duration/event long tables use event=1 (exit), event=0 (censored). Mark censoring using the installed Prism version's workflow. No unverified +/* censor syntax is asserted."),
         ("Group statistics", "Use the Python comparison results for paired/repeated-mouse inference. A standard Prism KM recalculation does not reproduce clustered uncertainty or competing-risk CIF."),
         ("Time columns", "Time-course X is the nominal full-grid bin center in hours on the selected basis. Actual target-clipped zt_start/zt_end and nominal_bin_coverage remain in recording-level tables. Bins and analysis target are half-open [start,end)."),
@@ -350,45 +394,57 @@ def write_outputs(bundle: AnalysisBundle, survival: dict, statistics: dict, conf
     requested = config.get("analysis", {}).get("report_transitions", [])
     if requested and not eligible.empty:
         eligible = eligible[eligible.transition.isin(requested)]
+    redundant = _redundant_phase_labels(bundle.windows)
+    sessions = bundle.metrics
+    if not sessions.empty:
+        sessions = sessions[~sessions.window_kind.eq("bin") & ~sessions.bin_label.isin(redundant)]
+    sections = eligible
+    if not sections.empty:
+        sections = sections[~sections.window_kind.eq("bin") & ~sections.bin_label.isin(redundant)]
     for book, values in [
         ("transition_counts", ["transition_count"]),
         ("transition_rates", ["source_time_rate_per_hour", "recording_frequency_per_hour", "epoch_transition_probability", "exit_destination_fraction"]),
     ]:
-        tables = {"README": _readme(config, book), "Input_QC": bundle.qc,
-                  "Session_values": bundle.metrics[bundle.metrics.window_kind.ne("bin")] if not bundle.metrics.empty else pd.DataFrame()}
-        sections = eligible[eligible.window_kind.ne("bin")] if not eligible.empty else eligible
+        tables = {}
         if not sections.empty:
-            for (mode, transition, kind, label), group in sections.groupby(
-                ["mode", "transition", "window_kind", "bin_label"], observed=True, dropna=False
+            for (mode, transition, label), group in sections.groupby(
+                ["mode", "transition", "bin_label"], observed=True, dropna=False
             ):
                 for value in values:
                     shorthand = {"transition_count": "count", "source_time_rate_per_hour": "src_hr", "recording_frequency_per_hour": "rec_hr", "epoch_transition_probability": "epoch_p", "exit_destination_fraction": "exit_p"}[value]
                     for lag, lag_group in _lag_groups(group, value, bundle):
-                        tables[f"{shorthand}{lag}_{MODE_NAMES.get(mode, mode)}_{transition}_{kind}_{label}"] = _pivot_mouse(lag_group, value)
+                        tables[f"{shorthand}{lag}_{MODE_NAMES.get(mode, mode)}_{transition}_{label}"] = _pivot_mouse(lag_group, value)
         path = prism_dir / f"{book}.xlsx"
-        _write_workbook(path, tables)
+        _write_prism_workbook(path, tables, {"README": _readme(config, book), "Input_QC": bundle.qc,
+                                             "Session_values": sessions})
         artifacts[book] = path
 
     bins = eligible_metrics(bundle, config, bins=True)
     if requested and not bins.empty:
         bins = bins[bins.transition.isin(requested)]
-    tables = {"README": _readme(config, "Time-course XY/grouped tables"),
-              "Recording_bins": bundle.metrics[bundle.metrics.window_kind.eq("bin")] if not bundle.metrics.empty else pd.DataFrame()}
+    tables = {}
+    supporting = {
+        "README": _readme(config, "Time-course XY/grouped tables"),
+        "Recording_bins": bundle.metrics[bundle.metrics.window_kind.eq("bin")] if not bundle.metrics.empty else pd.DataFrame(),
+    }
     if not bins.empty:
         for (mode, transition), group in bins.groupby(["mode", "transition"], observed=True):
             for value, shorthand in [("transition_count", "count"), ("source_time_rate_per_hour", "src_hr"), ("epoch_transition_probability", "epoch_p")]:
                 for lag, lag_group in _lag_groups(group, value, bundle):
                     tables[f"{shorthand}{lag}_{MODE_NAMES.get(mode, mode)}_{transition}"] = _timecourse(lag_group, bundle, config, value)
     path = prism_dir / "timecourses.xlsx"
-    _write_workbook(path, tables)
+    _write_prism_workbook(path, tables, supporting)
     artifacts["timecourses"] = path
 
-    tables = {"README": _readme(config, "Survival, competing risks, and hazard"),
-              "Duration_event_long": survival.get("inputs", pd.DataFrame()),
-              "KM_long": survival.get("curves", pd.DataFrame()),
-              "CIF_long": survival.get("cif", pd.DataFrame()),
-              "Hazard_long": survival.get("hazard", pd.DataFrame()),
-              "Analysis_status": survival.get("status", pd.DataFrame())}
+    tables = {}
+    supporting = {
+        "README": _readme(config, "Survival, competing risks, and hazard"),
+        "Duration_event_long": survival.get("inputs", pd.DataFrame()),
+        "KM_long": survival.get("curves", pd.DataFrame()),
+        "CIF_long": survival.get("cif", pd.DataFrame()),
+        "Hazard_long": survival.get("hazard", pd.DataFrame()),
+        "Analysis_status": survival.get("status", pd.DataFrame()),
+    }
     for key, estimate in [("curves", "survival"), ("cif", "cumulative_incidence")]:
         frame = survival.get(key, pd.DataFrame())
         if frame.empty:
@@ -400,11 +456,14 @@ def write_outputs(bundle: AnalysisBundle, survival: dict, statistics: dict, conf
             label = f"{'KM' if key == 'curves' else 'CIF'}_" + "_".join(MODE_NAMES.get(str(v), str(v)) for v in fields)
             tables[label] = _curve_xy(part, estimate)
     path = prism_dir / "survival.xlsx"
-    _write_workbook(path, tables)
+    _write_prism_workbook(path, tables, supporting)
     artifacts["survival_workbook"] = path
 
-    tables = {"README": _readme(config, "Completed-bout histograms; onset inside target, full observed duration"),
-              "Completed_bouts": completed_bouts(bundle), "Histogram_long": histogram}
+    tables = {}
+    supporting = {
+        "README": _readme(config, "Completed-bout histograms; onset inside target, full observed duration"),
+        "Completed_bouts": completed_bouts(bundle), "Histogram_long": histogram,
+    }
     if not histogram.empty:
         for (mode, space, state), group in histogram.groupby(["mode", "state_space", "state"], observed=True):
             grouped = group.groupby(["duration_bin", "bin_left_s", "condition", "mouse_id"], observed=True, dropna=False).percent_bouts.mean().reset_index()
@@ -412,7 +471,7 @@ def write_outputs(bundle: AnalysisBundle, survival: dict, statistics: dict, conf
             table = grouped.pivot(index=["bin_left_s", "duration_bin"], columns="replicate", values="percent_bouts").reset_index().rename_axis(columns=None)
             tables[f"{MODE_NAMES.get(mode, mode)}_{space}_{state}"] = table
     path = prism_dir / "bout_distributions.xlsx"
-    _write_workbook(path, tables)
+    _write_prism_workbook(path, tables, supporting)
     artifacts["bout_distribution_workbook"] = path
 
     # Index all complete TSV tables and graph-oriented Excel workbooks.

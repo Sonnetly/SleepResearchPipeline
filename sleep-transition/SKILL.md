@@ -74,6 +74,9 @@ results. An explicitly accepted edge loss is retained with its actual exposure.
 - Group uncertainty uses mice as independent units. Low mouse/event information,
   model failure or failed diagnostics are reported as skipped/not estimable;
   never call a simple rate ratio a hazard ratio.
+- Each Prism workbook has one `Prism` worksheet with named tables. In the
+  transition count and rate workbooks, use `whole` once when the same phase
+  covers the full target in every recording. Keep distinct phase windows.
 - Standard Prism KM cannot reproduce conditional/delayed-entry survival,
   competing-risk CIF or mouse-cluster uncertainty. Use the exported XY estimates
   for those plots; the workbook instructions describe the distinction.

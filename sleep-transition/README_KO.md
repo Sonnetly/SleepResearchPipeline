@@ -240,8 +240,14 @@ mouse-cluster bootstrap CI를 제공합니다. 모델/마우스/event 정보가 
 ```
 
 `report.html`은 QC·설정·그림·비교 결과를 확인하는 시작점입니다. `summary.xlsx`에는
-개체별 전체/phase/bin 결과를 모읍니다. Prism 파일에는 개체별 열과 paired ID를
-남기며, 숫자 0과 missing을 구분합니다. PNG/PDF/SVG 그림은 개체 점과 paired line,
+개체별 전체/phase/bin 결과를 모읍니다. `prism/`의 각 파일은 `Prism` 시트 한 장으로
+구성됩니다. 원하는 표 제목(예: `count_raw_W_to_NR_whole`)을 찾아 바로 아래의
+열 머리글과 개체별 값을 복사하세요. 숫자 0은 관찰된 0이고 빈칸은 결측입니다.
+기본 ZT0–3처럼 모든 기록에서 같은 명기 또는 암기 구간이 분석 범위 전체와 일치하면
+전이 수·비율 파일에는 `whole`만 표시합니다. 분석 범위가 명기와 암기에 걸치면
+`whole`, `D0 light`, `D0 dark`처럼 구간별 표가 함께 표시됩니다.
+
+PNG/PDF/SVG 그림은 개체 점과 paired line,
 설정된 font/색상을 사용합니다. 적용 font와 대체 여부도 저장합니다.
 
 **Prism 주의:** 일반 Prism KM 재계산은 conditional/delayed-entry survival,
